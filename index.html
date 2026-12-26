@@ -56,6 +56,7 @@ table.prev th,table.prev td{border-bottom:1px solid var(--line);padding:6px 8px;
 .grades th{font-size:9pt}
 .grades td{text-align:center;height:19px;font-size:9.5pt}
 .grades td.sub{text-align:right;background:var(--head);font-weight:700}
+.grades td.fail{color:#c00;font-weight:700;text-decoration:underline}
 .res{margin-top:6px}
 .legend td{text-align:center;font-size:9pt}
 .legend td.lab{background:var(--head);font-weight:700}
@@ -367,9 +368,17 @@ $("logo").addEventListener("change", e => {
 
 function certHTML(st, ctx) {
   const tpl = ctx.tpl;
-  const subjRows = st.subjects.map(s => `
+  const subjRows = st.subjects.map(s => {
+    // رسوب المبحث: علامته أقل من 50% (معدل الفصلين، وإلا علامة الفصل المتوفر)
+    const both = s.s1 !== null && s.s2 !== null;
+    const m = both ? s.avg : (s.s1 ?? s.s2 ?? s.avg);
+    const fail = !s.optional && m !== null && (m / s.semMax) * 100 < 50;
+    // تُلوَّن علامة المعدل، وإن كانت فارغة فعلامة الفصل المتوفر
+    const cell = (v, red) => `<td${fail && red ? ' class="fail"' : ""}>${fmt(v)}</td>`;
+    return `
     <tr><td class="sub">${esc(s.name)}</td><td>${fmt(s.top / 2)}</td><td>${fmt(s.top)}</td>
-    <td>${fmt(s.s1)}</td><td>${fmt(s.s2)}</td><td>${fmt(s.avg)}</td></tr>`).join("");
+    ${cell(s.s1, !both && s.avg === null && s.s1 !== null)}${cell(s.s2, !both && s.avg === null && s.s1 === null)}${cell(s.avg, true)}</tr>`;
+  }).join("");
   const sectionTxt = [ctx.gradeLabel, ctx.section].filter(Boolean).join(" - ");
   const studentRows = [
     ["الاسم", st.name], ["الرقم الوطني", ""], ["تاريخ الميلاد", st.birthdate], ["مكان الميلاد", st.birthplace],
