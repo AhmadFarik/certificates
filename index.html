@@ -231,7 +231,6 @@ function parseSheet(ws, tpl) {
   const natCol = h1.indexOf("الجنسية");
   const birthCol = h1.indexOf("مكان الولادة");
   const absCol = h2.findIndex(t => /غياب/.test(t));
-  const resCol = h2.findIndex(t => /^النتيجة/.test(t));
 
   // صف الحدود العظمى للفصل (تحت العناوين مباشرة وبلا اسم طالب)
   const maxRow = rows[r7 + 2] || [];
@@ -270,16 +269,14 @@ function parseSheet(ws, tpl) {
 
     const req = subjects.filter(s => !s.optional);
     const incomplete = req.some(s => s.avg === null);
-    const got = req.filter(s => s.avg !== null);
-    const failing = got.filter(s => (s.avg / s.semMax) * 100 < 50);
     // المعدل العام: معدل الفصلين إن وُجدا، وإلا علامة الفصل المتوفر، مقرباً لأقرب منزلة عشرية واحدة
     const mark = s => (s.s1 !== null && s.s2 !== null) ? s.avg : (s.s1 ?? s.s2 ?? s.avg);
     const counted = req.filter(s => mark(s) !== null);
     const sumMark = counted.reduce((a, s) => a + mark(s), 0);
     const sumMax = counted.reduce((a, s) => a + s.semMax, 0);
     const pct = sumMax ? Math.round(sumMark * 1000 / sumMax + 1e-9) / 10 : null;
-    let result = resCol >= 0 ? T(row[resCol]) : "";
-    if (!result) result = incomplete ? "غير مكتمل" : (failing.length ? "بحاجة إلى اختبار الإكمال" : "ناجح");
+    // ناجح إذا نجح في كل المباحث، ومكمل إذا رسب في أي مبحث (من العلامات المتوفرة)
+    const result = !counted.length ? "" : (counted.some(s => (mark(s) / s.semMax) * 100 < 50) ? "مكمل" : "ناجح");
 
     const b = dayCol >= 0 ? [N(row[dayCol]), N(row[dayCol + 1]), N(row[dayCol + 2])] : [];
     const birthdate = b.length === 3 && b.every(v => v !== null)
@@ -295,7 +292,7 @@ function parseSheet(ws, tpl) {
   }
   if (!students.length) throw new Error("لم أجد صفوف طلاب تحت صف العناوين.");
   const inc = students.filter(s => s.incomplete).length;
-  if (inc) warnings.push(`${inc} طالباً لم تكتمل علاماتهم (الفصل الثاني أو المعدل فارغ)، ومعدلهم العام محسوب من العلامات المتوفرة فقط.`);
+  if (inc) warnings.push(`${inc} طالباً لم تكتمل علاماتهم (الفصل الثاني أو المعدل فارغ)، والمعدل العام والنتيجة محسوبان من العلامات المتوفرة فقط.`);
   return { meta, students, warnings: [...new Set(warnings)] };
 }
 /*PARSER_END*/
