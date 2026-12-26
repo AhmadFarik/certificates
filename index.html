@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مولّد الشهادات المدرسية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--ink:#1c2740;--paper:#f6f2e8;--card:#fffdf7;--line:#d9d2c0;--muted:#6b6658;--accent:#1f5c4a;--head:#9dc3e6;--warn:#7a4f00}
+*{box-sizing:border-box}
+body{margin:0;font-family:Cairo,Arial,sans-serif;background:var(--paper);color:var(--ink);line-height:1.6}
+header,main{max-width:960px;margin:0 auto;padding:0 20px}
+header{padding-top:24px}
+header h1{margin:0;font-size:1.6rem}
+header p{color:var(--muted);margin:4px 0 0}
+main{padding-top:12px;padding-bottom:30px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin-bottom:14px}
+.panel h2{font-size:1.05rem;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label{display:block;font-size:.9rem;color:var(--muted);margin-bottom:4px}
+input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:#fff;font:inherit;color:var(--ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;padding:10px 18px;border-radius:4px;border:1px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.msg{margin-top:10px;font-size:.95rem}
+.ok{color:var(--accent)} .err{color:#9b2c2c}
+.warns{background:#fff7e6;border:1px solid #f0d9a8;border-radius:4px;padding:10px 14px;margin-top:10px;font-size:.9rem;color:var(--warn)}
+.warns ul{margin:6px 0 0;padding-inline-start:20px}
+table.prev{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:10px}
+table.prev th,table.prev td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right}
+.hint{font-size:.85rem;color:var(--muted);margin-top:6px}
+
+/* الشهادة بالشكل الرسمي المعتمد */
+#certs{padding:10px 0 40px}
+.sheet{width:190mm;max-width:100%;margin:20px auto;background:#fff;padding:6mm 5mm;color:#000;font-family:Cairo,Arial,sans-serif;font-size:10pt;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.sheet table{width:100%;border-collapse:collapse}
+.sheet td,.sheet th{border:1px solid #000;padding:2px 4px;vertical-align:middle}
+.sheet th{background:var(--head);font-weight:700}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.head .logo{width:72px;text-align:center;min-height:60px}
+.head .logo img{max-width:72px;max-height:72px}
+.ministry{text-align:center;font-weight:700;line-height:1.5;font-size:11pt;flex:1}
+.yr{text-align:center;margin:6px 0 2px;font-size:12pt;font-weight:700}
+.track{text-align:center;margin:0 0 6px;font-size:11pt;font-weight:700}
+.boxes{display:flex;gap:6px;margin:6px 0}
+.boxes>div{flex:1}
+.boxes h4{margin:0;text-align:center;background:var(--head);border:1px solid #000;padding:2px;font-size:11pt}
+.boxes td.k{background:var(--head);width:34%;font-size:9pt;font-weight:700}
+.boxes td.v{font-size:9.5pt}
+.grades{margin-top:6px}
+.grades th{font-size:9pt}
+.grades td{text-align:center;height:19px;font-size:9.5pt}
+.grades td.sub{text-align:right;background:var(--head);font-weight:700}
+.res{margin-top:6px}
+.legend td{text-align:center;font-size:9pt}
+.legend td.lab{background:var(--head);font-weight:700}
+.kh{background:var(--head);font-weight:700}
+.note{font-size:8.5pt;margin:6px 0 0}
+.sig{display:flex;justify-content:space-between;margin-top:14px;text-align:center;font-size:9.5pt;gap:8px}
+.sig div{flex:1}
+.foot{text-align:center;font-size:9pt;margin-top:8px;font-weight:700}
+@media print{
+  @page{size:A4 portrait;margin:6mm}
+  body{background:#fff}
+  header,main{display:none!important}
+  #certs{padding:0}
+  .sheet{margin:0;box-shadow:none;width:198mm;padding:0;page-break-after:always;break-after:page}
+  .sheet:last-child{page-break-after:auto;break-after:auto}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>مولّد الشهادات المدرسية</h1>
+  <p>ارفع ملف جدول العلامات (بصيغة كشف العلامات الرسمي)، ثم أنشئ الشهادات بالنموذج المعتمد. الملف يُعالج داخل متصفحك ولا يُرفع إلى أي خادم.</p>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>1. النموذج والمرحلة</h2>
+    <div class="grid">
+      <div><label for="tpl">نموذج الشهادة</label>
+        <select id="tpl">
+          <option value="basic">المرحلة الأساسية (الصفوف 1 - 8)</option>
+          <option value="basic9">المرحلة الأساسية – الصف التاسع</option>
+          <option value="hs">الثانوية – مسار أكاديمي صحي</option>
+          <option value="biz">الثانوية – مسار أكاديمي الأعمال</option>
+          <option value="lang">الثانوية – مسار أكاديمي اللغات والعلوم الإنسانية</option>
+        </select></div>
+      <div><label for="year">العام الدراسي</label><input id="year" placeholder="2026 / 2027"></div>
+      <div><label for="principal">اسم مدير المدرسة</label><input id="principal"></div>
+      <div><label for="teacher">اسم مربي الصف</label><input id="teacher"></div>
+      <div><label for="section">الشعبة (اختياري، وإلا تُقرأ من الملف)</label><input id="section"></div>
+      <div><label for="logo">شعار الوزارة (اختياري)</label><input id="logo" type="file" accept="image/*"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>2. ملف جدول العلامات</h2>
+    <label for="file">اختر ملف Excel بصيغة جدول العلامات المدرسي</label>
+    <input id="file" type="file" accept=".xlsx,.xls">
+    <div id="preview"></div>
+    <div class="row">
+      <button id="gen" disabled>إنشاء الشهادات</button>
+      <button id="print" class="ghost" disabled>طباعة / حفظ كملف PDF</button>
+    </div>
+    <div id="status" class="msg" role="status" aria-live="polite"></div>
+  </section>
+</main>
+
+<section id="certs" aria-label="الشهادات"></section>
+
+<script>
+/*PARSER_START*/
+/* النماذج المعتمدة: أسماء المباحث وحدودها كما وردت في الشهادات الرسمية.
+   max = النهاية العظمى للمادة (مجموع الفصلين)، والنهاية الصغرى = نصفها. */
+const BASIC_SUBJECTS = [
+  { name: "التربية الإسلامية", max: 200 },
+  { name: "العربية لغتي", aliases: ["اللغة العربية"], max: 300 },
+  { name: "اللغة الإنجليزية", max: 200 },
+  { name: "الرياضيات", max: 200 },
+  { name: "الدراسات الاجتماعية", max: 200 },
+  { name: "العلوم", max: 400 },
+  { name: "التربية الفنية والموسيقية", aliases: ["التربية الفنية والموسيقية والمسرحية"], max: 100 },
+  { name: "التربية الرياضية", max: 100 },
+  { name: "التربية المهنية", max: 100 }
+];
+const SEC_HEALTH = [
+  { name: "المهارات الرقمية", max: 100 },
+  { name: "التربية الرياضية", max: 100 },
+  { name: "الرياضيات", max: 100 },
+  { name: "العلوم الحياتية", max: 100 },
+  { name: "الكيمياء", max: 100 },
+  { name: "الفيزياء", max: 100 },
+  { name: "علوم الأرض والبيئة", max: 100 },
+  { name: "اللغة الإنجليزية / المتقدم", aliases: ["اللغة الإنجليزية"], max: 100 }
+];
+const TEMPLATES = {
+  basic: { track: "المرحلة الأساسية – الصف {grade}", secondary: false, subjects: BASIC_SUBJECTS },
+  basic9: { track: "المرحلة الأساسية – الصف التاسع", secondary: false,
+    subjects: [...BASIC_SUBJECTS, { name: "المهارات الرقمية", max: 100 }, { name: "الثقافة المالية", max: 100 }] },
+  hs: { track: "المرحلة الثانوية – الصف الثاني عشر – مسار أكاديمي صحي", short: "أكاديمي صحي", secondary: true, subjects: SEC_HEALTH },
+  biz: { track: "المرحلة الثانوية – الصف الثاني عشر – مسار أكاديمي الأعمال", short: "أكاديمي الأعمال", secondary: true, subjects: [
+    { name: "المهارات الرقمية", max: 100 }, { name: "التربية الرياضية", max: 100 },
+    { name: "التربية الإسلامية / تخصص", aliases: ["التربية الإسلامية"], max: 100 },
+    { name: "اللغة العربية / تخصص", aliases: ["اللغة العربية"], max: 100 },
+    { name: "اللغة الإنجليزية / متقدم", aliases: ["اللغة الإنجليزية"], max: 100 },
+    { name: "رياضيات الأعمال", max: 100 }, { name: "الثقافة المالية", max: 100 },
+    { name: "(المادة الاختيارية)", optional: true, max: 100 }] },
+  lang: { track: "المرحلة الثانوية – الصف الثاني عشر – مسار أكاديمي اللغات والعلوم الإنسانية", short: "أكاديمي اللغات والعلوم الإنسانية", secondary: true, subjects: [
+    { name: "المهارات الرقمية", max: 100 }, { name: "التربية الرياضية", max: 100 },
+    { name: "التربية الإسلامية / تخصص", aliases: ["التربية الإسلامية"], max: 100 },
+    { name: "اللغة العربية / تخصص", aliases: ["اللغة العربية"], max: 100 },
+    { name: "اللغة الإنجليزية / متقدم", aliases: ["اللغة الإنجليزية"], max: 100 },
+    { name: "التاريخ", max: 100 }, { name: "الجغرافيا", max: 100 },
+    { name: "(المادة الاختيارية)", optional: true, max: 100 }] }
+};
+
+const norm = s => String(s ?? "")
+  .replace(/[\u064B-\u065F\u0640]/g, "")
+  .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+  .replace(/[\s\/\-–()]/g, "").toLowerCase();
+
+function matchSubject(excelName, ts) {
+  const e = norm(excelName);
+  if (!e) return false;
+  return [ts.name, ...(ts.aliases || [])].some(a => {
+    const t = norm(a);
+    return t && (e === t || (e.length >= 4 && (e.includes(t) || t.includes(e))));
+  });
+}
+
+function parseSheet(ws, tpl) {
+  const warnings = [];
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: true });
+  const T = v => String(v ?? "").replace(/\s+/g, " ").trim();
+  const N = v => (v === "" || v == null || isNaN(Number(v))) ? null : Number(v);
+  const flat = rows.flat().map(T).filter(Boolean);
+  const grab = re => { for (const t of flat) { const m = t.match(re); if (m) return m[1].trim(); } return ""; };
+
+  const meta = {
+    directorate: grab(/مديرية التربية والتعليم:\s*(.+)$/),
+    district: grab(/اللواء:\s*(.+?)\s*(?:الشعبة:|$)/),
+    town: grab(/البلدة:\s*(.+?)\s*المدرسة:/),
+    school: grab(/المدرسة:\s*(.+)$/),
+    section: grab(/الشعبة:\s*(.+)$/),
+    grade: grab(/للصف\s+(.+?)\s+للعام/),
+    yearText: ""
+  };
+  const ym = flat.map(t => t.match(/\((\d{4})\s*-\s*(\d{4})\)/)).find(Boolean);
+  if (ym) {
+    let a = Number(ym[1]), b = Number(ym[2]);
+    if (a > b) { warnings.push(`السنة في عنوان الجدول مكتوبة معكوسة (${ym[1]}-${ym[2]})، وتم اعتماد ${b} / ${a}. تحقق منها.`); [a, b] = [b, a]; }
+    meta.yearText = `${a} / ${b}`;
+  }
+
+  const isName = v => T(v) === "الاسم";
+  const r7 = rows.findIndex(r => r.some(isName));
+  if (r7 < 0) throw new Error("لم يُعثر على عمود «الاسم» في الجدول. تأكد أنه ملف جدول العلامات الرسمي.");
+  const h1 = rows[r7].map(T), h2 = (rows[r7 + 1] || []).map(T);
+  const nameCol = h1.findIndex(isName);
+  const width = Math.max(h1.length, h2.length);
+  const FIXED = /^(الرقم المتسلسل|الاسم|الجنسية|مكان الولادة|تاريخ الولادة|المجموع|المعدل العام|\()/;
+
+  // المباحث: كل عنوان في الصف الأول يبدأ مادة، وتُنسب إليه أعمدة الفصلين والمعدل التي تليه
+  const groups = [];
+  let cur = null;
+  for (let c = 0; c < width; c++) {
+    if (h1[c]) {
+      cur = FIXED.test(h1[c]) ? null : { name: h1[c], s1: -1, s2: -1, avg: -1, fileMax: null };
+      if (cur) groups.push(cur);
+    }
+    if (cur) {
+      if (h2[c] === "الفصل الأول") cur.s1 = c;
+      else if (h2[c] === "الفصل الثاني") cur.s2 = c;
+      else if (h2[c] === "المعدل") cur.avg = c;
+    }
+  }
+  const dayCol = h2.indexOf("اليوم");
+  const natCol = h1.indexOf("الجنسية");
+  const birthCol = h1.indexOf("مكان الولادة");
+  const absCol = h2.findIndex(t => /غياب/.test(t));
+  const resCol = h2.findIndex(t => /^النتيجة/.test(t));
+
+  // صف الحدود العظمى للفصل (تحت العناوين مباشرة وبلا اسم طالب)
+  const maxRow = rows[r7 + 2] || [];
+  if (!T(maxRow[nameCol])) {
+    groups.forEach(g => { if (g.s1 >= 0 && N(maxRow[g.s1]) !== null) g.fileMax = N(maxRow[g.s1]); });
+  }
+
+  const subjMap = tpl.subjects.map(ts => ({ ts, g: groups.find(g => g.s1 >= 0 && matchSubject(g.name, ts)) || null }));
+  const used = new Set(subjMap.filter(m => m.g).map(m => m.g));
+  groups.forEach(g => { if (!used.has(g) && g.s1 >= 0) warnings.push(`المادة «${g.name}» في الجدول لا يقابلها مبحث في النموذج، ولن تظهر في الشهادة.`); });
+  subjMap.forEach(({ ts, g }) => {
+    if (!g && !ts.optional) warnings.push(`المبحث «${ts.name}» غير موجود في الجدول، وستظهر خانته فارغة.`);
+    if (g && g.fileMax !== null && g.fileMax !== ts.max / 2)
+      warnings.push(`حد «${ts.name}» في الجدول ${g.fileMax} لكل فصل، والنموذج المعتمد يذكر ${ts.max / 2} لكل فصل. تم اعتماد حد الجدول، فتحقق منه.`);
+  });
+
+  const students = [];
+  for (let r = r7 + 1; r < rows.length; r++) {
+    const row = rows[r];
+    const name = T(row[nameCol]);
+    if (!name || /^(اسم وتوقيع|أسماء|ملحوظ)/.test(name)) continue;
+
+    const subjects = subjMap.map(({ ts, g }) => {
+      const semMax = g && g.fileMax !== null ? g.fileMax : ts.max / 2;
+      if (!g) return { name: ts.name, semMax, s1: null, s2: null, avg: null, optional: !!ts.optional };
+      const s1 = N(row[g.s1]), s2 = g.s2 >= 0 ? N(row[g.s2]) : null;
+      const fileAvg = g.avg >= 0 ? N(row[g.avg]) : null;
+      const avg = (s1 !== null && s2 !== null) ? (s1 + s2) / 2 : fileAvg;
+      return { name: ts.name, semMax, s1, s2, avg, optional: !!ts.optional };
+    });
+
+    const req = subjects.filter(s => !s.optional);
+    const incomplete = req.some(s => s.avg === null);
+    const got = req.filter(s => s.avg !== null);
+    const failing = got.filter(s => (s.avg / s.semMax) * 100 < 50);
+    // المعدل العام: معدل الفصلين إن وُجدا، وإلا علامة الفصل المتوفر، مقرباً لأقرب منزلة عشرية واحدة
+    const mark = s => (s.s1 !== null && s.s2 !== null) ? s.avg : (s.s1 ?? s.s2 ?? s.avg);
+    const counted = req.filter(s => mark(s) !== null);
+    const sumMark = counted.reduce((a, s) => a + mark(s), 0);
+    const sumMax = counted.reduce((a, s) => a + s.semMax, 0);
+    const pct = sumMax ? Math.round(sumMark * 1000 / sumMax + 1e-9) / 10 : null;
+    let result = resCol >= 0 ? T(row[resCol]) : "";
+    if (!result) result = incomplete ? "غير مكتمل" : (failing.length ? "بحاجة إلى اختبار الإكمال" : "ناجح");
+
+    const b = dayCol >= 0 ? [N(row[dayCol]), N(row[dayCol + 1]), N(row[dayCol + 2])] : [];
+    const birthdate = b.length === 3 && b.every(v => v !== null)
+      ? `${String(b[0]).padStart(2, "0")}/${String(b[1]).padStart(2, "0")}/${b[2]}` : "";
+
+    students.push({
+      name,
+      nationality: natCol >= 0 ? T(row[natCol]) : "",
+      birthplace: birthCol >= 0 ? T(row[birthCol]) : "",
+      birthdate, subjects, pct, result, incomplete,
+      absences: absCol >= 0 ? N(row[absCol]) : null
+    });
+  }
+  if (!students.length) throw new Error("لم أجد صفوف طلاب تحت صف العناوين.");
+  const inc = students.filter(s => s.incomplete).length;
+  if (inc) warnings.push(`${inc} طالباً لم تكتمل علاماتهم (الفصل الثاني أو المعدل فارغ)، ومعدلهم العام محسوب من العلامات المتوفرة فقط.`);
+  return { meta, students, warnings: [...new Set(warnings)] };
+}
+/*PARSER_END*/
+
+/* ---------- واجهة الصفحة ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = v => v == null ? "" : (Number.isInteger(v) ? String(v) : v.toFixed(1));
+let wb = null, parsed = null, logo = "";
+
+function setStatus(msg, cls = "") { const el = $("status"); el.textContent = msg; el.className = "msg " + cls; }
+
+function runParse() {
+  if (!wb) return;
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  try {
+    let res = parseSheet(ws, TEMPLATES[$("tpl").value]);
+    if (/التاسع/.test(res.meta.grade) && $("tpl").value !== "basic9") {
+      $("tpl").value = "basic9";
+      res = parseSheet(ws, TEMPLATES.basic9);
+    }
+    parsed = res;
+    if (res.meta.yearText && !$("year").value.trim()) $("year").value = res.meta.yearText;
+    renderPreview();
+    $("gen").disabled = false;
+    setStatus(`تم قراءة ${res.students.length} طالباً. راجع التنبيهات ثم أنشئ الشهادات.`, "ok");
+  } catch (err) {
+    parsed = null; $("gen").disabled = true; $("print").disabled = true;
+    $("preview").innerHTML = "";
+    setStatus(err.message || "تعذّرت قراءة الملف.", "err");
+  }
+}
+
+function renderPreview() {
+  const m = parsed.meta;
+  const rows = parsed.students.slice(0, 5).map(s =>
+    `<tr><td>${esc(s.name)}</td><td>${s.pct == null ? "—" : s.pct.toFixed(1) + "%"}</td><td>${esc(s.result)}</td></tr>`).join("");
+  const warns = parsed.warnings.length
+    ? `<div class="warns"><strong>تنبيهات قبل الاعتماد:</strong><ul>${parsed.warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul></div>` : "";
+  $("preview").innerHTML = `
+    <p class="msg ok">المدرسة: ${esc(m.school) || "—"} — الصف: ${esc(m.grade) || "—"} — الشعبة: ${esc(m.section) || "—"} — عدد الطلاب: ${parsed.students.length}</p>
+    <table class="prev"><thead><tr><th>الطالب</th><th>المعدل</th><th>النتيجة</th></tr></thead><tbody>${rows}</tbody></table>
+    ${parsed.students.length > 5 ? `<div class="hint">يُعرض أول 5 طلاب للمراجعة.</div>` : ""}${warns}`;
+}
+
+$("file").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  $("certs").innerHTML = ""; $("gen").disabled = true; $("print").disabled = true;
+  if (!file) return;
+  if (typeof XLSX === "undefined") return setStatus("تعذّر تحميل مكتبة قراءة Excel. تحقق من الاتصال بالإنترنت وأعد تحميل الصفحة.", "err");
+  try {
+    wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+    runParse();
+  } catch (err) { setStatus("تعذّر فتح الملف: " + err.message, "err"); }
+});
+$("tpl").addEventListener("change", () => { $("certs").innerHTML = ""; $("print").disabled = true; runParse(); });
+$("logo").addEventListener("change", e => {
+  const f = e.target.files[0];
+  if (!f) { logo = ""; return; }
+  const r = new FileReader();
+  r.onload = () => { logo = r.result; };
+  r.readAsDataURL(f);
+});
+
+function certHTML(st, ctx) {
+  const tpl = ctx.tpl;
+  const subjRows = st.subjects.map(s => `
+    <tr><td class="sub">${esc(s.name)}</td><td>${fmt(s.semMax)}</td><td>${fmt(s.semMax * 2)}</td>
+    <td>${fmt(s.s1)}</td><td>${fmt(s.s2)}</td><td>${fmt(s.avg)}</td></tr>`).join("");
+  const sectionTxt = [ctx.gradeLabel, ctx.section].filter(Boolean).join(" - ");
+  const studentRows = [
+    ["الاسم", st.name], ["الرقم الوطني", ""], ["تاريخ الميلاد", st.birthdate], ["مكان الميلاد", st.birthplace],
+    ["الجنسية", st.nationality], ["الديانة", ""], ["العنوان", ""], ["الصف والشعبة", sectionTxt],
+    ...(tpl.secondary ? [["المسار", tpl.short || ""]] : [])
+  ].map(([k, v]) => `<tr><td class="k">${k}</td><td class="v">${esc(v)}</td></tr>`).join("");
+  const schoolRows = [
+    ["الاسم", ctx.school], ["الرقم الوطني", ""], ["العنوان", ctx.town], ["الهاتف", ""],
+    ["السلطة المشرفة", "وزارة التربية والتعليم"], ["المديرية", ctx.directorate], ["اللواء", ctx.district]
+  ].map(([k, v]) => `<tr><td class="k">${k}</td><td class="v">${esc(v)}</td></tr>`).join("");
+  const pct = st.pct == null ? "" : st.pct.toFixed(1) + "%";
+  const logoHTML = logo ? `<img src="${logo}" alt="شعار الوزارة">` : "";
+  return `
+  <article class="sheet">
+    <div class="head">
+      <div class="logo">${logoHTML}</div>
+      <div class="ministry">
+        <div>المملكة الأردنية الهاشمية</div>
+        <div>وزارة التربية والتعليم وتنمية الموارد البشرية</div>
+        <div>إدارة الامتحانات والاختبارات</div>
+        <div>قسم النتائج المدرسية</div>
+      </div>
+      <div style="width:72px"></div>
+    </div>
+    <div class="yr">الشهادة المدرسية - العام الدراسي : ${esc(ctx.year)}</div>
+    <div class="track">${esc(ctx.trackLine)}</div>
+
+    <div class="boxes">
+      <div><h4>بيانات الطالب</h4><table>${studentRows}</table></div>
+      <div><h4>بيانات المدرسة</h4><table>${schoolRows}</table></div>
+    </div>
+
+    <table class="grades">
+      <thead><tr><th>المبحث</th><th>النهاية الصغرى</th><th>النهاية العظمى</th><th>الفصل الأول</th><th>الفصل الثاني</th><th>المعدل</th></tr></thead>
+      <tbody>${subjRows}</tbody>
+    </table>
+
+    <table class="res">
+      <tr><td class="kh" style="width:30%">النتيجة</td><td style="text-align:center;font-weight:700">${esc(st.result)}</td>
+          <td class="kh" style="width:18%">المعدل العام</td><td style="text-align:center">${pct}</td></tr>
+    </table>
+    <div class="note">* يشترط لنجاح الطالب الحصول على نسبة 50% كحد أدنى في كل مبحث وألا يتجاوز الحد الأقصى لأيام الغياب المسموح بها.</div>
+
+    <table class="res">
+      <tr><th colspan="2">عدد أيام غياب الطالب</th></tr>
+      <tr><td class="kh" style="width:50%">الفصل الأول</td><td></td></tr>
+      <tr><td class="kh">الفصل الثاني</td><td></td></tr>
+      <tr><td class="kh">المجموع</td><td style="text-align:center">${st.absences ?? ""}</td></tr>
+    </table>
+
+    <table class="legend res">
+      <tr><td class="lab">المستوى</td><td>100 - 90</td><td>89 - 80</td><td>79 - 70</td><td>69 - 60</td><td>59 - 50</td><td>فما دون 50</td></tr>
+      <tr><td class="lab">التقدير</td><td>ممتاز</td><td>جيد جداً</td><td>جيد</td><td>متوسط</td><td>مقبول</td><td>مقصر</td></tr>
+    </table>
+
+    <div class="note">ملاحظات: تعقد اختبارات الإكمال في المدرسة وتعتمد نتائجها، ويبدأ التدريس في الفصل الدراسي الأول للعام الدراسي ${esc(ctx.year)}.</div>
+
+    <div class="sig">
+      <div>مربي الصف:<br>${esc(ctx.teacher)}<br>التوقيع</div>
+      <div>الخاتم الرسمي</div>
+      <div>مدير المدرسة:<br>${esc(ctx.principal)}<br>التوقيع</div>
+    </div>
+    <div class="foot">هذه الوثيقة غير معتمدة إلا بوجود التوقيع والختم الرسمي</div>
+  </article>`;
+}
+
+$("gen").addEventListener("click", () => {
+  if (!parsed) return;
+  const tpl = TEMPLATES[$("tpl").value];
+  const m = parsed.meta;
+  const year = $("year").value.trim();
+  if (!year) return setStatus("اكتب العام الدراسي قبل إنشاء الشهادات.", "err");
+  if (!m.school) return setStatus("لم أجد اسم المدرسة في الملف.", "err");
+  const ctx = {
+    tpl,
+    year,
+    school: m.school,
+    town: m.town,
+    directorate: m.directorate,
+    district: m.district,
+    principal: $("principal").value.trim(),
+    teacher: $("teacher").value.trim(),
+    section: $("section").value.trim() || m.section,
+    gradeLabel: m.grade ? `الصف ${m.grade}` : "",
+    trackLine: tpl.track.replace("{grade}", m.grade || "........")
+  };
+  $("certs").innerHTML = parsed.students.map(s => certHTML(s, ctx)).join("");
+  $("print").disabled = false;
+  setStatus(`تم إنشاء ${parsed.students.length} شهادة. اضغط «طباعة / حفظ كملف PDF» لحفظها.`, "ok");
+  $("certs").scrollIntoView({ behavior: "smooth" });
+});
+
+$("print").addEventListener("click", () => window.print());
+</script>
+</body>
+</html>
