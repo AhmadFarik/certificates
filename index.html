@@ -65,11 +65,11 @@ table.prev th,table.prev td{border-bottom:1px solid var(--line);padding:6px 8px;
 .sig div{flex:1}
 .foot{text-align:center;font-size:9pt;margin-top:8px;font-weight:700}
 @media print{
-  @page{size:A4 portrait;margin:6mm}
+  @page{size:A4 portrait;margin:0}
   body{background:#fff}
   header,main{display:none!important}
   #certs{padding:0}
-  .sheet{margin:0;box-shadow:none;width:198mm;padding:0;page-break-after:always;break-after:page}
+  .sheet{margin:0;box-shadow:none;width:210mm;max-width:100%;box-sizing:border-box;padding:6mm;page-break-after:always;break-after:page}
   .sheet:last-child{page-break-after:auto;break-after:auto}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
@@ -148,7 +148,7 @@ const TEMPLATES = {
   basic17: { track: "المرحلة الأساسية – الصف {grade}", secondary: false, flat: true,
     subjects: BASIC_SUBJECTS.map(s => ({ ...s, max: 100 })) },
   basic: { track: "المرحلة الأساسية – الصف {grade}", secondary: false, subjects: BASIC_SUBJECTS },
-  basic9: { track: "المرحلة الأساسية – الصف التاسع", secondary: false,
+  basic9: { track: "المرحلة الأساسية – الصف التاسع", secondary: false, full: true,
     subjects: [...BASIC_SUBJECTS, { name: "المهارات الرقمية", max: 100 }, { name: "الثقافة المالية", max: 100 }] },
   hs: { track: "المرحلة الثانوية – الصف الثاني عشر – مسار أكاديمي صحي", short: "أكاديمي صحي", secondary: true, subjects: SEC_HEALTH },
   biz: { track: "المرحلة الثانوية – الصف الثاني عشر – مسار أكاديمي الأعمال", short: "أكاديمي الأعمال", secondary: true, subjects: [
@@ -230,7 +230,7 @@ function parseSheet(ws, tpl) {
   const dayCol = h2.indexOf("اليوم");
   const natCol = h1.indexOf("الجنسية");
   const birthCol = h1.indexOf("مكان الولادة");
-  const absCol = h2.findIndex(t => /غياب/.test(t));
+  const absCol = Array.from({ length: width }, (_, c) => (h1[c] || "") + " " + (h2[c] || "")).findIndex(t => /غياب/.test(t));
 
   // صف الحدود العظمى للفصل (تحت العناوين مباشرة وبلا اسم طالب)
   const maxRow = rows[r7 + 2] || [];
@@ -246,8 +246,8 @@ function parseSheet(ws, tpl) {
     if (tpl.flat) {
       if (g && g.fileMax !== null && g.fileMax !== 50 && g.fileMax !== 100)
         warnings.push(`حد «${ts.name}» في الجدول ${g.fileMax}، وتم اعتماد النهاية العظمى 100. تحقق منه.`);
-    } else if (g && g.fileMax !== null && g.fileMax !== ts.max / 2)
-      warnings.push(`حد «${ts.name}» في الجدول ${g.fileMax} لكل فصل، والنموذج المعتمد يذكر ${ts.max / 2} لكل فصل. تم اعتماد حد الجدول، فتحقق منه.`);
+    } else if (g && g.fileMax !== null && g.fileMax !== (tpl.full ? ts.max : ts.max / 2))
+      warnings.push(`حد «${ts.name}» في الجدول ${g.fileMax} لكل فصل، والنموذج المعتمد يذكر ${tpl.full ? ts.max : ts.max / 2} لكل فصل. تم اعتماد حد الجدول، فتحقق منه.`);
   });
 
   const students = [];
@@ -258,8 +258,8 @@ function parseSheet(ws, tpl) {
 
     const subjects = subjMap.map(({ ts, g }) => {
       const semMax = tpl.flat ? (g && g.fileMax === 50 ? 50 : 100)
-        : (g && g.fileMax !== null ? g.fileMax : ts.max / 2);
-      const top = tpl.flat ? 100 : semMax * 2; // النهاية العظمى الظاهرة في الشهادة
+        : (g && g.fileMax !== null ? g.fileMax : (tpl.full ? ts.max : ts.max / 2));
+      const top = tpl.flat ? 100 : tpl.full ? semMax : semMax * 2; // النهاية العظمى الظاهرة في الشهادة
       if (!g) return { name: ts.name, semMax, top, s1: null, s2: null, avg: null, optional: !!ts.optional };
       const s1 = N(row[g.s1]), s2 = g.s2 >= 0 ? N(row[g.s2]) : null;
       const fileAvg = g.avg >= 0 ? N(row[g.avg]) : null;
